@@ -76,6 +76,7 @@ class WebhookController extends Controller
             $order->update([
                 'payment_status' => $status === 'expire' ? 'expired' : 'failed',
             ]);
+            $order->recordStatusHistory("Webhook Midtrans: {$status}");
         }
 
         return response()->json(['message' => 'OK']);
@@ -127,6 +128,7 @@ class WebhookController extends Controller
             'supplier_sn' => (string) ($data['sn'] ?? $order->supplier_sn),
             'supplier_message' => (string) ($data['message'] ?? $order->supplier_message),
         ]);
+        $order->recordStatusHistory("Webhook Digiflazz: {$newStatus} — {$order->supplier_message}");
 
         if ($newStatus === 'success') {
             $whatsapp->send(

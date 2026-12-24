@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User; // <-- Tambahkan ini
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash; // <-- Tambahkan ini
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -39,6 +41,21 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        // <-- Letakkan authenticateUsing di sini
+        Fortify::authenticateUsing(function (Request $request) {
+            $user = User::where('email', strtolower(trim((string) $request->email)))->first();
+
+            if (
+                $user
+                && $user->canAccessAdmin()
+                && Hash::check((string) $request->password, $user->password)
+            ) {
+                return $user;
+            }
+
+            return null;
+        });
     }
 
     /**
@@ -75,11 +92,25 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
+        // Sudah ada di sini, cukup pastikan pakai (string) agar aman
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $throttleKey = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
         });
-
     }
 }
+// [cite: 1]
+
+// ---
+
+// ### Cara Verifikasi
+// Pastikan file `app/Models/User.php` sudah memiliki method `canAccessAdmin()`. Setelah menyimpan file, coba login:
+// - Dengan akun **non-admin** atau **nonaktif** (dengan password benar) -> login harus ditolak.
+// - Salah memasukkan password **5 kali berturut-turut** dalam 1 menit -> percobaan ke-6 akan diblokir sementara (muncul pesan *too many login attempts*).
+
+// <ElicitationsGroup message="Jika saat diuji ada kendala atau butuh langkah selanjutnya:">
+//   <Elicitation label="Cek method canAccessAdmin()" query="Bagaimana cara menulis method canAccessAdmin() yang benar di app/Models/User.php?"/>
+//   <Elicitation label="Muncul error Class not found" query="Saat mencoba login muncul error class User atau Hash not found. Apa yang harus dicek?"/>
+//   <Elicitation label="Tes rate limit login" query="Bagaimana cara reset atau menguji RateLimiter login di lokal Laravel?"/>
+// </ElicitationsGroup>

@@ -2,49 +2,62 @@
 
 namespace App\Providers;
 
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
+use App\Models\User;
+use App\Services\ActivityLogger;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        $this->configureDefaults();
-    }
+        if (app()->isProduction()) {
+            URL::forceScheme('https');
+        }
 
-    /**
-     * Configure default behaviors for production-ready applications.
-     */
-    protected function configureDefaults(): void
-    {
-        Date::use(CarbonImmutable::class);
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->user instanceof User) {
+                $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
+                ActivityLogger::record(
+                    'auth.login',
+                    "Login berhasil: {$event->user->email} ({$event->user->role})",
+                    $event->user,
+                    ['role' => $event->user->role],
+                    $event->user,
+                );
+            }
+        });
 
-        DB::prohibitDestructiveCommands(
-            app()->isProduction(),
-        );
+        Event::listen(Failed::class, function (Failed $event): void {
+            $email = (string) ($event->credentials['email'] ?? 'tidak diketahui');
+            ActivityLogger::record(
+                'auth.login_failed',
+                "Percobaan login gagal untuk email: {$email}",
+                $event->user instanceof User ? $event->user : null,
+                ['email' => $email],
+                null,
+            );
+        });
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        Event::listen(Logout::class, function (Logout $event): void {
+            if ($event->user instanceof User) {
+                ActivityLogger::record(
+                    'auth.logout',
+                    "Logout: {$event->user->email}",
+                    $event->user,
+                    [],
+                    $event->user,
+                );
+            }
+        });
     }
 }

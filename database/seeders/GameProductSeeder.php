@@ -17,8 +17,10 @@ class GameProductSeeder extends Seeder
             ['email' => 'admin@namatoko.id'],
             [
                 'name' => 'Admin HarisPoP',
-                'password' => Hash::make('sandbox123'), // Ganti sebelum online!
+                'password' => Hash::make('sandbox123'), // Ganti sebelum production!
+                'role' => 'admin',
                 'is_admin' => true,
+                'is_active' => true,
             ]
         );
 

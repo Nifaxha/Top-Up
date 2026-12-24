@@ -31,6 +31,25 @@ class ProcessTopUpJob implements ShouldQueue
             'supplier_ref_id' => $refId,
         ]);
 
+        $order->recordStatusHistory('Mengirim permintaan top up ke supplier.');
+
+        $customerNo = trim($order->game_user_id . ($order->game_server_id ?? ''));
+
+        $result = $digiflazz->topup(
+            skuCode: $order->product->sku_code,
+            customerNo: $customerNo,
+            refId: $refId,
+        );
+
+        $order->update([
+            'fulfillment_status' => $result['status'],
+            'supplier_sn' => $result['sn'] ?: $order->supplier_sn,
+            'supplier_message' => $result['message'],
+        ]);
+
+        // <-- Tambahkan ini
+        $order->recordStatusHistory($result['message'] ?: "Status supplier: {$result['status']}");
+
         $customerNo = trim($order->game_user_id . ($order->game_server_id ?? ''));
 
         $result = $digiflazz->topup(

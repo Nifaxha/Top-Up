@@ -126,6 +126,9 @@ class OrderService
                 'payment_status' => 'pending',
                 'fulfillment_status' => 'waiting',
             ]);
+            $order->recordStatusHistory('Pesanan dibuat melalui checkout.'); // <-- Tambahkan ini
+
+            return $order; // <-- Tambahkan ini
         });
     }
 
@@ -144,6 +147,7 @@ class OrderService
                 'paid_at' => now(),
                 'fulfillment_status' => 'processing',
             ]);
+            $locked->recordStatusHistory('Pembayaran dikonfirmasi lunas.'.($reference ? " Ref: {$reference}" : ''));
 
             ProcessTopUpJob::dispatch($locked->id)->afterCommit();
 

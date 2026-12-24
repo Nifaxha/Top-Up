@@ -24,7 +24,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'role', 'is_admin', 'is_active', 'last_login_at'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -41,7 +41,29 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'is_active' => 'boolean',
+            'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+    public function isDeveloper(): bool
+    {
+        return $this->role === 'developer';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin' || ($this->role === 'user' && (bool) $this->is_admin);
+    }
+
+    public function canAccessAdmin(): bool
+    {
+        return (bool) $this->is_active && in_array($this->role, ['admin', 'developer'], true);
+    }
+
+    public function hasConfirmedTwoFactor(): bool
+    {
+        return ! is_null($this->two_factor_confirmed_at) && ! empty($this->two_factor_secret);
     }
 }
