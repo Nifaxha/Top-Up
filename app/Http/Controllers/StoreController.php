@@ -32,6 +32,10 @@ class StoreController extends Controller
             'games' => $games,
             'testimonials' => $testimonials,
             'filters' => ['q' => $search],
+            'promos' => \App\Models\Promo::where('is_active', true)
+            ->latest()
+            ->take(6)
+            ->get(['id', 'code', 'discount_type', 'discount_value', 'max_discount', 'min_purchase']),
         ]);
     }
 

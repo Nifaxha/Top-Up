@@ -278,15 +278,36 @@ export default function GameDetail({ game, paymentMethods }: GameDetailProps) {
                     )}
                 </div>
 
-                <button
-                    type="submit"
-                    disabled={processing || game.products.length === 0}
-                    className="w-full rounded-2xl bg-gradient-to-r from-purple-600 to-cyan-500 py-4 text-base font-bold text-white shadow-lg shadow-purple-700/30 hover:opacity-95 disabled:opacity-60"
-                >
-                    {processing
-                        ? "Memproses Pesanan..."
-                        : `Beli Sekarang • Estimasi Rp ${estimateTotal.toLocaleString("id-ID")}`}
-                </button>
+                <div className="safe-area-bottom sticky bottom-0 z-20 -mx-4 mt-4 border-t border-purple-500/30 bg-[#070816]/95 px-4 pt-3 shadow-[0_-10px_30px_rgba(0,0,0,0.65)] backdrop-blur-md sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+                    <div className="flex items-center justify-between gap-3 sm:block">
+                        {/* Ringkasan estimasi khusus tampilan HP */}
+                        <div className="min-w-0 sm:hidden">
+                            <p className="text-[11px] text-slate-400">
+                                Estimasi Total
+                            </p>
+                            <p className="truncate text-base font-extrabold text-cyan-300 tabular-nums">
+                                Rp {estimateTotal.toLocaleString("id-ID")}
+                            </p>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={processing || !selectedProduct}
+                            className="btn-neon-primary min-h-[46px] shrink-0 px-5 text-sm sm:w-full"
+                        >
+                            <span>
+                                {processing ? "Memproses..." : "Beli Sekarang"}
+                            </span>
+                            {!processing && (
+                                <span className="hidden sm:inline tabular-nums">
+                                    {" "}
+                                    • Estimasi Rp{" "}
+                                    {estimateTotal.toLocaleString("id-ID")}
+                                </span>
+                            )}
+                        </button>
+                    </div>
+                </div>
             </form>
         </StoreLayout>
     );
